@@ -5,24 +5,32 @@ import requests
 from bs4 import BeautifulSoup
 import time
 import urllib3
+import sys
 
-# Render Web Port Detect ಮಾಡಲು Dummy Web Server (Background Thread)
+# SSL Warning ಗಳನ್ನು ಆಫ್ ಮಾಡಲು
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
+# Render Web Port Detect ಮಾಡಲು & Cron-job ಗೆ '200 OK' ನೀಡಲು Web Server
 class SimpleHTTPRequestHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
+        self.send_header('Content-type', 'text/html; charset=utf-8')
         self.end_headers()
-        self.wfile.write(b"Bot is Running Alive!")
+        self.wfile.write(b"Bot is Running Alive and Healthy!")
+
+    # Logs ನಲ್ಲಿ ಪ್ರತಿಸಾರಿ ಗೆಟ್‌ ರಿಕ್ವೆಸ್ಟ್ ಮೆಸೇಜ್ ಪ್ರಿಂಟ್ ಆಗಿ ಲಾಗ್‌ ಸ್ಪ್ಯಾಮ್ ಆಗದಿರಲು ಸೈಲೆಂಟ್ ಮಾಡಲಾಗಿದೆ
+    def log_message(self, format, *args):
+        return
 
 def run_dummy_server():
     port = int(os.environ.get("PORT", 10000))
     server = HTTPServer(('0.0.0.0', port), SimpleHTTPRequestHandler)
+    print(f"🌐 Web Server started on port {port}")
+    sys.stdout.flush()
     server.serve_forever()
 
 # ವೆಬ್ ಸರ್ವರ್ ಅನ್ನು ಹಿನ್ನೆಲೆಯಲ್ಲಿ (Background) ರನ್ ಮಾಡುವುದು
 threading.Thread(target=run_dummy_server, daemon=True).start()
-
-# SSL Warning ಗಳನ್ನು ಆಫ್ ಮಾಡಲು
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 # Telegram Bot ವಿವರಗಳು
 BOT_TOKEN = "8776523393:AAFVI5NZQe82J6xEbbyUiVPq5qzzxFZtSxU"
@@ -38,6 +46,7 @@ def send_telegram_message(message):
         requests.post(url, json=payload, verify=False, timeout=10)
     except Exception as e:
         print("Telegram Send Error:", e)
+        sys.stdout.flush()
 
 # ಸಂಪೂರ್ಣ ಆಫೀಶಿಯಲ್ ವೆಬ್‌ಸೈಟ್‌ಗಳ ಲಿಸ್ಟ್ (Govt Jobs + Govt Schemes + Tech & Mobiles)
 OFFICIAL_WEBSITES = [
@@ -137,6 +146,7 @@ seen_links = set()
 
 def check_all_official_websites():
     print("\n🔍 ಎಲ್ಲಾ ಆಫೀಶಿಯಲ್ ಸರ್ಕಾರಿ (ಉದ್ಯೋಗ + ಯೋಜನೆಗಳು) ಮತ್ತು ಟೆಕ್ ವೆಬ್‌ಸೈಟ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...")
+    sys.stdout.flush()
     
     session = requests.Session()
     session.headers.update({
@@ -185,18 +195,23 @@ def check_all_official_websites():
                             f"⚡ *ತಕ್ಷಣ ನಿನ್ನ ಬ್ಲಾಗ್‌ನಲ್ಲಿ ಪಬ್ಲಿಷ್ ಮಾಡು!*"
                         )
                         print(f"🟩 ಹೊಸ ಆಫೀಶಿಯಲ್ ಅಪ್‌ಡೇಟ್ ಸಿಕ್ಕಿದೆ [{site['name']}]: {text[:35]}...")
+                        sys.stdout.flush()
                         send_telegram_message(msg)
 
             if found_count == 0:
                 print(f"🟩 {site['name']} ಚೆಕ್ ಮಾಡಲಾಗಿದೆ.")
+                sys.stdout.flush()
 
         except Exception as e:
             print(f"⚠️ {site['name']} ಪರಿಶೀಲಿಸುವಾಗ ತಾಂತ್ರಿಕ ತೊಂದರೆ (ಮುಂದಿನ ಸುತ್ತಿನಲ್ಲಿ ಪರಿಶೀಲಿಸಲಾಗುವುದು)")
+            sys.stdout.flush()
 
 print("🚀 ಮಲ್ಟಿ-ನಿಚ್ (ಉದ್ಯೋಗ, ಯೋಜನೆಗಳು & ಟೆಕ್) ಬ್ಲಾಗ್ ಅಲರ್ಟ್ ಬಾಟ್ ಲೈವ್ ಆಗಿದೆ!")
+sys.stdout.flush()
 
 # 30 ನಿಮಿಷಕ್ಕೊಮ್ಮೆ ಚೆಕ್ ಮಾಡುವ ಲೂಪ್
 while True:
     check_all_official_websites()
     print("\n⌛ ಮುಂದಿನ ಚೆಕಿಂಗ್ 30 ನಿಮಿಷಗಳ ನಂತರ ನಡೆಯಲಿದೆ...\n")
+    sys.stdout.flush()
     time.sleep(1800)
