@@ -1,7 +1,25 @@
+import os
+from http.server import HTTPServer, BaseHTTPRequestHandler
+import threading
 import requests
 from bs4 import BeautifulSoup
 import time
 import urllib3
+
+# Render Web Port Detect ಮಾಡಲು Dummy Web Server (Background Thread)
+class SimpleHTTPRequestHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"Bot is Running Alive!")
+
+def run_dummy_server():
+    port = int(os.environ.get("PORT", 10000))
+    server = HTTPServer(('0.0.0.0', port), SimpleHTTPRequestHandler)
+    server.serve_forever()
+
+# ವೆಬ್ ಸರ್ವರ್ ಅನ್ನು ಹಿನ್ನೆಲೆಯಲ್ಲಿ (Background) ರನ್ ಮಾಡುವುದು
+threading.Thread(target=run_dummy_server, daemon=True).start()
 
 # SSL Warning ಗಳನ್ನು ಆಫ್ ಮಾಡಲು
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
