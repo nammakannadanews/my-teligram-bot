@@ -6,11 +6,12 @@ from bs4 import BeautifulSoup
 import time
 import urllib3
 import sys
+import cloudscraper  # Cloudflare ಮತ್ತು ಬ್ಲಾಕಿಂಗ್ ತಡೆಯಲು
 
 # SSL Warning ಗಳನ್ನು ಆಫ್ ಮಾಡಲು
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-# Render Web Port Detect ಮಾಡಲು & Cron-job ಗೆ '200 OK' ನೀಡಲು Web Server
+# Render / Koyeb Web Port Detect ಮಾಡಲು & Alive Status ನೀಡಲು Web Server
 class SimpleHTTPRequestHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
@@ -42,7 +43,8 @@ def send_telegram_message(message):
         "text": message
     }
     try:
-        requests.post(url, json=payload, verify=False, timeout=10)
+        # Simple requests post call
+        requests.post(url, json=payload, verify=False, timeout=15)
     except Exception as e:
         print("Telegram Send Error:", e)
         sys.stdout.flush()
@@ -243,36 +245,30 @@ OFFICIAL_WEBSITES = [
 seen_links = set()
 
 def check_all_official_websites():
-    print("\n🔍 ಎಲ್ಲಾ ಆಫೀಶಿಯಲ್ ಸರ್ಕಾರಿ/ಖಾಸಗಿ ಉದ್ಯೋಗಗಳು, ಯೋಜನೆಗಳು, ರೇಷನ್ ಕಾರ್ಡ್, ಸ್ಕಾಲರ್‌ಶಿಪ್, VTU ಮತ್ತು ಟೆಕ್ ವೆಬ್‌ಸೈಟ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...")
+    print("\n🔍 ಎಲ್ಲಾ ಆಫೀಶಿಯಲ್ ವೆಬ್‌ಸೈಟ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...")
     sys.stdout.flush()
     
-    # KPSC, India Post, KSRTC ನಂತಹ ಸೈಟ್‌ಗಳು ಬ್ಲಾಕ್ ಮಾಡದಿರಲು ಪೂರ್ಣ Chrome Browser Headers
-    session = requests.Session()
-    session.headers.update({
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
-        'Accept-Language': 'en-US,en;q=0.9,kn;q=0.8',
-        'Accept-Encoding': 'gzip, deflate, br',
-        'Connection': 'keep-alive',
-        'Upgrade-Insecure-Requests': '1',
-        'Sec-Fetch-Dest': 'document',
-        'Sec-Fetch-Mode': 'navigate',
-        'Sec-Fetch-Site': 'none',
-        'Sec-Ch-Ua': '"Not/A)Brand";v="8", "Chromium";v="126", "Google Chrome";v="126"'
-    })
+    # Cloudscraper ಸ್ಕ್ರೇಪರ್ ಇನ್‌ಸ್ಟೆನ್ಸ್
+    scraper = cloudscraper.create_scraper(
+        browser={
+            'browser': 'chrome',
+            'platform': 'windows',
+            'desktop': True
+        }
+    )
 
     for site in OFFICIAL_WEBSITES:
         try:
             print(f"🔄 ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ: {site['name']}...")
             sys.stdout.flush()
 
-            # KPSC/KSRTC ಗಾಗಿ allow_redirects=True ಮತ್ತು timeout=60 ಸೆಕೆಂಡ್ (1 ನಿಮಿಷ)
-            response = session.get(site["url"], timeout=60, verify=False, allow_redirects=True)
+            # cloudscraper request
+            response = scraper.get(site["url"], timeout=45, verify=False, allow_redirects=True)
             
             if response.status_code not in [200, 301, 302]:
                 print(f"⚠️ {site['name']} - Server response status: {response.status_code}")
                 sys.stdout.flush()
-                time.sleep(10)
+                time.sleep(5)
                 continue
 
             soup = BeautifulSoup(response.text, 'html.parser')
@@ -320,13 +316,13 @@ def check_all_official_websites():
                 sys.stdout.flush()
 
         except Exception as e:
-            print(f"⚠️ {site['name']} ಪರಿಶೀಲಿಸುವಾಗ ತಾಂತ್ರಿಕ ತೊಂದರೆ (ಮುಂದಿನ ಸುತ್ತಿನಲ್ಲಿ ಪರಿಶೀಲಿಸಲಾಗುವುದು)")
+            print(f"⚠️ {site['name']} ಪರಿಶೀಲಿಸುವಾಗ ತಾಂತ್ರಿಕ ತೊಂದರೆ: {str(e)[:60]}")
             sys.stdout.flush()
 
-        # ಸೈಟ್‌ಗಳ ನಡುವೆ 10 ಸೆಕೆಂಡ್ ಗ್ಯಾಪ್ (ಸ್ಮೂತ್ ಹಾಗೂ ಫಾಸ್ಟ್ ರನ್ನಿಂಗ್‌ಗೆ)
-        time.sleep(10)
+        # ಸೈಟ್‌ಗಳ ನಡುವೆ 5 ಸೆಕೆಂಡ್ ಗ್ಯಾಪ್
+        time.sleep(5)
 
-print("🚀 ಮಲ್ಟಿ-ನಿಚ್ (ಉದ್ಯೋಗ, ಯೋಜನೆಗಳು, ರೇಷನ್ ಕಾರ್ಡ್, ಸ್ಕಾಲರ್‌ಶಿಪ್, VTU & ಟೆಕ್) ಬ್ಲಾಗ್ ಅಲರ್ಟ್ ಬಾಟ್ ಲೈವ್ ಆಗಿದೆ!")
+print("🚀 ಮಲ್ಟಿ-ನಿಚ್ ಬ್ಲಾಗ್ ಅಲರ್ಟ್ ಬಾಟ್ ಲೈವ್ ಆಗಿದೆ!")
 sys.stdout.flush()
 
 # ಲೂಪ್ ರನ್ ಮಾಡುವುದು
