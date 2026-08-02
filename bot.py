@@ -18,7 +18,6 @@ class SimpleHTTPRequestHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b"Bot is Running Alive and Healthy!")
 
-    # Logs ನಲ್ಲಿ ಪ್ರತಿಸಾರಿ ಗೆಟ್‌ ರಿಕ್ವೆಸ್ಟ್ ಮೆಸೇಜ್ ಪ್ರಿಂಟ್ ಆಗಿ ಲಾಗ್‌ ಸ್ಪ್ಯಾಮ್ ಆಗದಿರಲು ಸೈಲೆಂಟ್ ಮಾಡಲಾಗಿದೆ
     def log_message(self, format, *args):
         return
 
@@ -48,7 +47,7 @@ def send_telegram_message(message):
         print("Telegram Send Error:", e)
         sys.stdout.flush()
 
-# ಸಂಪೂರ್ಣ ಆಫೀಶಿಯಲ್ ವೆಬ್‌ಸೈಟ್‌ಗಳ ಲಿಸ್ಟ್ (Govt Jobs + Govt Schemes + Tech & Mobiles)
+# ಸಂಪೂರ್ಣ ಆಫೀಶಿಯಲ್ ವೆಬ್‌ಸೈಟ್‌ಗಳ ಲಿಸ್ಟ್ (Govt Jobs + Schemes + Education + Tech)
 OFFICIAL_WEBSITES = [
     # --- 1. ಕರ್ನಾಟಕ & ಕೇಂದ್ರ ಸರ್ಕಾರದ ಉದ್ಯೋಗ ಸೈಟ್‌ಗಳು ---
     {
@@ -72,6 +71,16 @@ OFFICIAL_WEBSITES = [
         "base_url": "https://ksp-recruitment.in/"
     },
     {
+        "name": "KSRTC (ಕರ್ನಾಟಕ ರಸ್ತೆ ಸಾರಿಗೆ నిಗಮ)",
+        "url": "https://ksrtc.karnataka.gov.in/",
+        "base_url": "https://ksrtc.karnataka.gov.in"
+    },
+    {
+        "name": "High Court of Karnataka Recruitment",
+        "url": "https://karnatakajudiciary.kar.nic.in/recruitment.php",
+        "base_url": "https://karnatakajudiciary.kar.nic.in"
+    },
+    {
         "name": "SSC (ಕೇಂದ್ರ ಸಿಬ್ಬಂದಿ ನೇಮಕಾತಿ)",
         "url": "https://ssc.gov.in/",
         "base_url": "https://ssc.gov.in/"
@@ -81,8 +90,40 @@ OFFICIAL_WEBSITES = [
         "url": "https://www.ibps.in/",
         "base_url": "https://www.ibps.in/"
     },
+    {
+        "name": "UPSC (ಕೇಂದ್ರ ನಾಗರಿಕ ಸೇವೆಗಳು)",
+        "url": "https://upsc.gov.in/examinations/notifications",
+        "base_url": "https://upsc.gov.in"
+    },
+    {
+        "name": "RRB (ರೈಲ್ವೆ ನೇಮಕಾತಿ ಮಂಡಳಿ - ಬೆಂಗಳೂರು)",
+        "url": "https://www.rrbbnc.gov.in/",
+        "base_url": "https://www.rrbbnc.gov.in"
+    },
+    {
+        "name": "National Career Service (NCS Govt Job Portal)",
+        "url": "https://www.ncs.gov.in/",
+        "base_url": "https://www.ncs.gov.in"
+    },
 
-    # --- 2. ಕರ್ನಾಟಕ & ಭಾರತ ಸರ್ಕಾರದ ಯೋಜನೆಗಳ (Schemes) ಸೈಟ್‌ಗಳು ---
+    # --- 2. ಖಾಸಗಿ ಉದ್ಯೋಗಗಳ ಆಫೀಶಿಯಲ್ ಸೈಟ್‌ಗಳು (Private Jobs) ---
+    {
+        "name": "LinkedIn Jobs India",
+        "url": "https://in.linkedin.com/jobs/search?keywords=karnataka%20jobs",
+        "base_url": "https://in.linkedin.com"
+    },
+    {
+        "name": "TimesJobs (ಖಾಸಗಿ ಕಂಪನಿ ನೇಮಕಾತಿ)",
+        "url": "https://www.timesjobs.com/candidate/job-search.html?from=submit&txtKeywords=bangalore",
+        "base_url": "https://www.timesjobs.com"
+    },
+    {
+        "name": "Naukri Official Walk-ins",
+        "url": "https://www.naukri.com/walkin-jobs-in-bangalore",
+        "base_url": "https://www.naukri.com"
+    },
+
+    # --- 3. ಯೋಜನೆಗಳು, ರೇಷನ್ ಕಾರ್ಡ್, ಸ್ಕಾಲರ್‌ಶಿಪ್ & ಪರೀಕ್ಷಾ ಮಂಡಳಿ ಸೈಟ್‌ಗಳು ---
     {
         "name": "myScheme Portal (ಕೇಂದ್ರ ಮತ್ತು ರಾಜ್ಯ ಯೋಜನೆಗಳು)",
         "url": "https://www.myscheme.gov.in/search",
@@ -92,6 +133,41 @@ OFFICIAL_WEBSITES = [
         "name": "Seva Sindhu Karnataka (ಸೇವಾ ಸಿಂಧು)",
         "url": "https://sevasindhuservices.karnataka.gov.in/",
         "base_url": "https://sevasindhuservices.karnataka.gov.in"
+    },
+    {
+        "name": "Food & Civil Supplies (ಆಹಾರ ಇಲಾಖೆ / ರೇಷನ್ ಕಾರ್ಡ್)",
+        "url": "https://ahs.karnataka.gov.in/",
+        "base_url": "https://ahs.karnataka.gov.in"
+    },
+    {
+        "name": "Kutumba Portal Karnataka (ಕುಟುಂಬ ಪೋರ್ಟಲ್)",
+        "url": "https://kutumba.karnataka.gov.in/",
+        "base_url": "https://kutumba.karnataka.gov.in"
+    },
+    {
+        "name": "SSP Scholarship Portal (ರಾಜ್ಯ ವಿದ್ಯಾರ್ಥಿವೇತನ)",
+        "url": "https://ssp.postmatric.karnataka.gov.in/",
+        "base_url": "https://ssp.postmatric.karnataka.gov.in"
+    },
+    {
+        "name": "National Scholarship Portal (NSP - ಕೇಂದ್ರ ವಿದ್ಯಾರ್ಥಿವೇತನ)",
+        "url": "https://scholarships.gov.in/",
+        "base_url": "https://scholarships.gov.in"
+    },
+    {
+        "name": "PM Kisan Samman Nidhi (ರೈತರ ಯೋಜನೆ)",
+        "url": "https://pmkisan.gov.in/",
+        "base_url": "https://pmkisan.gov.in"
+    },
+    {
+        "name": "KSEAB (SSLC & PUC ಪರೀಕ್ಷಾ ಮಂಡಳಿ)",
+        "url": "https://kseab.karnataka.gov.in/",
+        "base_url": "https://kseab.karnataka.gov.in"
+    },
+    {
+        "name": "VTU Official (ವಿಶ್ಲೇಶ್ವರಯ್ಯ ತಾಂತ್ರಿಕ ವಿಶ್ವವಿದ್ಯಾಲಯ)",
+        "url": "https://vtu.ac.in/",
+        "base_url": "https://vtu.ac.in"
     },
     {
         "name": "IndiaGov Schemes (ಭಾರತ ಸರ್ಕಾರದ ಯೋಜನೆಗಳು)",
@@ -104,16 +180,23 @@ OFFICIAL_WEBSITES = [
         "base_url": "https://pib.gov.in"
     },
 
-    # --- 3. ಪ್ರಮುಖ ಮೊಬೈಲ್ ಬ್ರಾಂಡ್ & ಟೆಕ್ ಆಫೀಶಿಯಲ್ ಸೈಟ್‌ಗಳು ---
+    # --- 4. ಮಾಧ್ಯಮ & ನ್ಯೂಸ್ ಆಫೀಶಿಯಲ್ ---
+    {
+        "name": "ವಿಜಯ ಕರ್ನಾಟಕ (Vijay Karnataka Jobs & News)",
+        "url": "https://vijaykarnataka.com/career/job-news/articlelist/18021115.cms",
+        "base_url": "https://vijaykarnataka.com"
+    },
+
+    # --- 5. ಪ್ರಮುಖ ಆಫೀಶಿಯಲ್ ಟೆಕ್ & ಮೊಬೈಲ್ ಬ್ರಾಂಡ್ ಸೈಟ್‌ಗಳು ---
+    {
+        "name": "WhatsApp Official Blog",
+        "url": "https://blog.whatsapp.com/",
+        "base_url": "https://blog.whatsapp.com"
+    },
     {
         "name": "Samsung Newsroom India",
         "url": "https://news.samsung.com/in/",
         "base_url": "https://news.samsung.com"
-    },
-    {
-        "name": "Sangeetha Mobiles Blog",
-        "url": "https://www.sangeethamobiles.com/blog/",
-        "base_url": "https://www.sangeethamobiles.com"
     },
     {
         "name": "Xiaomi (Mi) Newsroom",
@@ -124,6 +207,21 @@ OFFICIAL_WEBSITES = [
         "name": "OnePlus Newsroom",
         "url": "https://www.oneplus.com/newsroom",
         "base_url": "https://www.oneplus.com"
+    },
+    {
+        "name": "Realme Newsroom",
+        "url": "https://www.realme.com/in/newsroom",
+        "base_url": "https://www.realme.com"
+    },
+    {
+        "name": "Vivo India Newsroom",
+        "url": "https://www.vivo.com/in/about-vivo/news",
+        "base_url": "https://www.vivo.com"
+    },
+    {
+        "name": "Motorola India",
+        "url": "https://www.motorola.in/",
+        "base_url": "https://www.motorola.in"
     },
     {
         "name": "Google Official Blog",
@@ -145,19 +243,29 @@ OFFICIAL_WEBSITES = [
 seen_links = set()
 
 def check_all_official_websites():
-    print("\n🔍 ಎಲ್ಲಾ ಆಫೀಶಿಯಲ್ ಸರ್ಕಾರಿ (ಉದ್ಯೋಗ + ಯೋಜನೆಗಳು) ಮತ್ತು ಟೆಕ್ ವೆಬ್‌ಸೈಟ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...")
+    print("\n🔍 ಎಲ್ಲಾ ಆಫೀಶಿಯಲ್ ಸರ್ಕಾರಿ/ಖಾಸಗಿ ಉದ್ಯೋಗಗಳು, ಯೋಜನೆಗಳು, ರೇಷನ್ ಕಾರ್ಡ್, ಸ್ಕಾಲರ್‌ಶಿಪ್, VTU ಮತ್ತು ಟೆಕ್ ವೆಬ್‌ಸೈಟ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...")
     sys.stdout.flush()
     
     session = requests.Session()
     session.headers.update({
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
-        'Accept-Language': 'en-US,en;q=0.5'
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9,kn;q=0.8'
     })
 
     for site in OFFICIAL_WEBSITES:
         try:
-            response = session.get(site["url"], timeout=20, verify=False)
+            print(f"🔄 ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ: {site['name']}...")
+            sys.stdout.flush()
+
+            response = session.get(site["url"], timeout=30, verify=False)
+            
+            if response.status_code != 200:
+                print(f"⚠️ {site['name']} - Server response status: {response.status_code}")
+                sys.stdout.flush()
+                time.sleep(60)
+                continue
+
             soup = BeautifulSoup(response.text, 'html.parser')
 
             found_count = 0
@@ -165,15 +273,15 @@ def check_all_official_websites():
                 text = link.text.strip()
                 href = link['href']
 
-                # ಉದ್ಯೋಗ, ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು ಹಾಗೂ ಟೆಕ್ ಆಫೀಶಿಯಲ್ ಕೀವರ್ಡ್‌ಗಳು
                 keywords = [
-                    # Govt Jobs Keywords
-                    "recruitment", "notification", "ನೇಮಕಾತಿ", "gds", "ksp", "apply", "2026", "option entry", "post",
-                    # Govt Schemes Keywords (ಯೋಜನೆಗಳು)
-                    "scheme", "yojana", "ಯೋಜನೆ", "ಅರ್ಜಿ", "ಸೌಲಭ್ಯ", "scholarship", "subsidy", "bhasini", "sih",
+                    # Govt & Private Jobs Keywords
+                    "recruitment", "notification", "ನೇಮಕಾತಿ", "gds", "ksp", "ksrtc", "apply", "2026", "option entry", "post", "upsc", "rrb", "job", "judiciary",
+                    "fresher", "walkin", "interview", "software", "engineer", "hiring", "tcs", "infosys", "wipro", "work from home",
+                    # Govt Schemes, Ration Card, Scholarship & Results Keywords
+                    "scheme", "yojana", "ಯೋಜನೆ", "ಅರ್ಜಿ", "ಸೌಲಭ್ಯ", "scholarship", "subsidy", "bhasini", "ssp", "nsp", "pmkisan", "ration", "ಪಡಿತರ", "kutumba", "sslc", "puc", "vtu", "result",
                     # Mobile & Tech Keywords
-                    "samsung", "galaxy", "mobile", "phone", "launch", "price", "offer", "discount",
-                    "ai", "chatgpt", "update", "android", "iphone", "google", "feature", "model", "oneplus", "xiaomi"
+                    "samsung", "galaxy", "mobile", "phone", "launch", "price", "offer", "discount", "whatsapp", "vivo", "motorola",
+                    "ai", "chatgpt", "update", "android", "iphone", "google", "feature", "model", "oneplus", "xiaomi", "realme"
                 ]
 
                 if any(kw in text.lower() for kw in keywords) and len(text) > 5:
@@ -199,19 +307,24 @@ def check_all_official_websites():
                         send_telegram_message(msg)
 
             if found_count == 0:
-                print(f"🟩 {site['name']} ಚೆಕ್ ಮಾಡಲಾಗಿದೆ.")
+                print(f"🟩 {site['name']} ಪರಿಶೀಲನೆ ಪೂರ್ಣಗೊಂಡಿದೆ.")
                 sys.stdout.flush()
 
         except Exception as e:
             print(f"⚠️ {site['name']} ಪರಿಶೀಲಿಸುವಾಗ ತಾಂತ್ರಿಕ ತೊಂದರೆ (ಮುಂದಿನ ಸುತ್ತಿನಲ್ಲಿ ಪರಿಶೀಲಿಸಲಾಗುವುದು)")
             sys.stdout.flush()
 
-print("🚀 ಮಲ್ಟಿ-ನಿಚ್ (ಉದ್ಯೋಗ, ಯೋಜನೆಗಳು & ಟೆಕ್) ಬ್ಲಾಗ್ ಅಲರ್ಟ್ ಬಾಟ್ ಲೈವ್ ಆಗಿದೆ!")
+        # ಪ್ರತಿಯೊಂದು ವೆಬ್‌ಸೈಟ್ ಪರಿಶೀಲಿಸಿದ ನಂತರ ಸರಿಯಾಗಿ 1 ನಿಮಿಷ (60 ಸೆಕೆಂಡ್) ಗ್ಯಾಪ್
+        print("⏳ ಮುಂದಿನ ಸೈಟ್‌ಗೆ ತೆರಳುವ ಮುನ್ನ 1 ನಿಮಿಷ ಕಾಯಲಾಗುತ್ತಿದೆ...")
+        sys.stdout.flush()
+        time.sleep(60)
+
+print("🚀 ಮಲ್ಟಿ-ನಿಚ್ (ಉದ್ಯೋಗ, ಯೋಜನೆಗಳು, ರೇಷನ್ ಕಾರ್ಡ್, ಸ್ಕಾಲರ್‌ಶಿಪ್, VTU & ಟೆಕ್) ಬ್ಲಾಗ್ ಅಲರ್ಟ್ ಬಾಟ್ ಲೈವ್ ಆಗಿದೆ!")
 sys.stdout.flush()
 
-# 30 ನಿಮಿಷಕ್ಕೊಮ್ಮೆ ಚೆಕ್ ಮಾಡುವ ಲೂಪ್
+# ಲೂಪ್ ರನ್ ಮಾಡುವುದು
 while True:
     check_all_official_websites()
-    print("\n⌛ ಮುಂದಿನ ಚೆಕಿಂಗ್ 30 ನಿಮಿಷಗಳ ನಂತರ ನಡೆಯಲಿದೆ...\n")
+    print("\n⌛ ಸಂಪೂರ್ಣ ಸುತ್ತು ಮುಗಿದಿದೆ. ಮುಂದಿನ ಪರಿಶೀಲನೆ 15 ನಿಮಿಷಗಳ ನಂತರ ನಡೆಯಲಿದೆ...\n")
     sys.stdout.flush()
-    time.sleep(1800)
+    time.sleep(900)
