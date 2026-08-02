@@ -1,45 +1,13 @@
 import os
-from http.server import HTTPServer, BaseHTTPRequestHandler
-import threading
 import requests
 from bs4 import BeautifulSoup
 import time
 import sys
-import ssl
-from requests.adapters import HTTPAdapter
-from urllib3.poolmanager import PoolManager
+import urllib3
 
-# Web Server for Render Keep-Alive
-class SimpleHTTPRequestHandler(BaseHTTPRequestHandler):
-    def do_GET(self):
-        self.send_response(200)
-        self.send_header('Content-type', 'text/html; charset=utf-8')
-        self.end_headers()
-        self.wfile.write(b"Bot is Running Alive!")
+# Disable insecure request warnings
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-    def log_message(self, format, *args):
-        return
-
-def run_dummy_server():
-    port = int(os.environ.get("PORT", 10000))
-    server = HTTPServer(('0.0.0.0', port), SimpleHTTPRequestHandler)
-    print(f"🌐 Web Server started on port {port}")
-    sys.stdout.flush()
-    server.serve_forever()
-
-threading.Thread(target=run_dummy_server, daemon=True).start()
-
-# Custom SSL Adapter to fix CERT_NONE Error
-class TLSAdapter(HTTPAdapter):
-    def init_poolmanager(self, connections, maxsize, block=False):
-        ctx = ssl.create_default_context()
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
-        self.poolmanager = PoolManager(
-            num_pools=connections, maxsize=maxsize, block=block, ssl_context=ctx
-        )
-
-# Telegram Bot Setup
 BOT_TOKEN = "8776523393:AAFVI5NZQe82J6xEbbyUiVPq5qzzxFZtSxU"
 CHAT_ID = "8642714992"
 
@@ -47,17 +15,16 @@ def send_telegram_message(message):
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
     payload = {"chat_id": CHAT_ID, "text": message, "parse_mode": "Markdown"}
     try:
-        requests.post(url, json=payload, timeout=15)
+        requests.post(url, json=payload, timeout=10)
     except Exception as e:
         print("Telegram Send Error:", e)
         sys.stdout.flush()
 
-# Website List
 OFFICIAL_WEBSITES = [
     {"name": "KEA (ಕರ್ನಾಟಕ ಪರೀಕ್ಷಾ ಪ್ರಾಧಿಕಾರ)", "url": "https://cetonline.karnataka.gov.in/kea/", "base_url": "https://cetonline.karnataka.gov.in/kea/"},
     {"name": "KPSC (ಕರ್ನಾಟಕ ಲೋಕಸೇವಾ ಆಯೋಗ)", "url": "https://kpsc.karnataka.gov.in/notifications/kn", "base_url": "https://kpsc.karnataka.gov.in"},
     {"name": "India Post GDS (ಅಂಚೆ ಇಲಾಖೆ)", "url": "https://indiapostgdsonline.gov.in/", "base_url": "https://indiapostgdsonline.gov.in/"},
-    {"name": "KSP (ಕರ್ನಾಟಕ ಪೊಲೀಸ್ ನೇಮಕಾತಿ)", "url": "https://ksp-recruitment.in/", "base_url": "https://ksp-recruitment.in/"},
+    {"name": "KSP (ಕರ್ನಾಟಕ ಪೊಲೀಸ್ నేಮಕಾತಿ)", "url": "https://ksp-recruitment.in/", "base_url": "https://ksp-recruitment.in/"},
     {"name": "KSRTC (ಕರ್ನಾಟಕ ರಸ್ತೆ ಸಾರಿಗೆ ನಿಗಮ)", "url": "https://ksrtc.karnataka.gov.in/", "base_url": "https://ksrtc.karnataka.gov.in"},
     {"name": "High Court of Karnataka Recruitment", "url": "https://karnatakajudiciary.kar.nic.in/recruitment.php", "base_url": "https://karnatakajudiciary.kar.nic.in"},
     {"name": "SSC (ಕೇಂದ್ರ ಸಿಬ್ಬಂದಿ ನೇಮಕಾತಿ)", "url": "https://ssc.gov.in/", "base_url": "https://ssc.gov.in/"},
@@ -94,33 +61,34 @@ OFFICIAL_WEBSITES = [
 
 seen_links = set()
 
-def create_robust_session():
-    session = requests.Session()
-    session.mount('https://', TLSAdapter())
-    session.headers.update({
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'Accept-Language': 'en-US,en;q=0.9,kn;q=0.8'
-    })
-    return session
-
 def check_all_official_websites():
-    print("\n🔍 ಎಲ್ಲಾ ಆಫೀಶಿಯಲ್ ವೆಬ್‌ಸೈಟ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...")
+    print("🔍 ಎಲ್ಲಾ ಆಫೀಶಿಯಲ್ ವೆಬ್‌ಸೈಟ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...")
     sys.stdout.flush()
-    
-    session = create_robust_session()
+
+    # Browser simulation headers
+    headers = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9,kn;q=0.8',
+        'Cache-Control': 'no-cache',
+        'Pragma': 'no-cache',
+        'Connection': 'keep-alive'
+    }
+
+    session = requests.Session()
 
     for site in OFFICIAL_WEBSITES:
         try:
             print(f"🔄 ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ: {site['name']}...")
             sys.stdout.flush()
 
-            response = session.get(site["url"], timeout=20, allow_redirects=True)
+            # verify=False handles SSL issues directly
+            response = session.get(site["url"], headers=headers, timeout=8, verify=False, allow_redirects=True)
             
-            if response.status_code not in [200, 301, 302]:
+            if response.status_code != 200:
                 print(f"⚠️ {site['name']} - Response Code: {response.status_code}")
                 sys.stdout.flush()
-                time.sleep(3)
+                time.sleep(0.5)
                 continue
 
             soup = BeautifulSoup(response.text, 'html.parser')
@@ -165,16 +133,13 @@ def check_all_official_websites():
                 sys.stdout.flush()
 
         except Exception as e:
-            print(f"⚠️ {site['name']} ಪರಿಶೀಲಿಸುವಾಗ ತೊಂದರೆ: SSL/Network Bypass Issue")
+            print(f"⚠️ {site['name']} ಪರಿಶೀಲಿಸುವಾಗ ತೊಂದರೆ: {e}")
             sys.stdout.flush()
 
-        time.sleep(3)
+        time.sleep(0.5)
 
-print("🚀 ಮಲ್ಟಿ-ನಿಚ್ ಬ್ಲಾಗ್ ಅಲರ್ಟ್ ಬಾಟ್ ಲೈವ್ ಆಗಿದೆ!")
-sys.stdout.flush()
-
-while True:
-    check_all_official_websites()
-    print("\n⌛ ಸಂಪೂರ್ಣ ಸುತ್ತು ಮುಗಿದಿದೆ. ಮುಂದಿನ ಪರಿಶೀಲನೆ 15 ನಿಮಿಷಗಳ ನಂತರ ನಡೆಯಲಿದೆ...\n")
+    print("\n✅ ಎಲ್ಲಾ ವೆಬ್‌ಸೈಟ್‌ಗಳ ತಪಾಸಣೆ ಯಶಸ್ವಿಯಾಗಿ ಮುಗಿದಿದೆ!")
     sys.stdout.flush()
-    time.sleep(900)
+
+if __name__ == "__main__":
+    check_all_official_websites()
