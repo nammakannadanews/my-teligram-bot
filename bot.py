@@ -1,8 +1,12 @@
 import os
 import time
 import sys
-from curl_cffi import requests
+import requests
 from bs4 import BeautifulSoup
+import urllib3
+
+# Disable SSL warnings
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 BOT_TOKEN = "8776523393:AAFVI5NZQe82J6xEbbyUiVPq5qzzxFZtSxU"
 CHAT_ID = "8642714992"
@@ -36,16 +40,25 @@ def check_all_official_websites():
     print("🔍 ಎಲ್ಲಾ ಆಫೀಶಿಯಲ್ ವೆಬ್‌ಸೈಟ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...")
     sys.stdout.flush()
 
+    # Chrome User-Agent header to pass standard security checks
+    headers = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9,kn;q=0.8'
+    }
+
+    session = requests.Session()
+
     for site in OFFICIAL_WEBSITES:
         try:
             print(f"🔄 ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ: {site['name']}...")
             sys.stdout.flush()
 
-            # Using impersonate="chrome120" to bypass Cloudflare and Geo-blocks
-            response = requests.get(site["url"], impersonate="chrome120", timeout=12, verify=False)
+            # verify=False disables SSL checks, timeout set to 6 seconds for fast runs
+            response = session.get(site["url"], headers=headers, timeout=6, verify=False, allow_redirects=True)
             
             if response.status_code != 200:
-                print(f"⚠️ {site['name']} - Response Status: {response.status_code}")
+                print(f"⚠️ {site['name']} - Status: {response.status_code}")
                 sys.stdout.flush()
                 continue
 
@@ -88,7 +101,7 @@ def check_all_official_websites():
             print(f"⚠️ {site['name']} ಪರಿಶೀಲಿಸುವಾಗ ತೊಂದರೆ: {e}")
             sys.stdout.flush()
 
-        time.sleep(0.5)
+        time.sleep(0.2)
 
     print("\n✅ ಎಲ್ಲಾ ವೆಬ್‌ಸೈಟ್‌ಗಳ ತಪಾಸಣೆ ಯಶಸ್ವಿಯಾಗಿ ಮುಗಿದಿದೆ!")
     sys.stdout.flush()
