@@ -71,7 +71,7 @@ OFFICIAL_WEBSITES = [
         "base_url": "https://ksp-recruitment.in/"
     },
     {
-        "name": "KSRTC (ಕರ್ನಾಟಕ ರಸ್ತೆ ಸಾರಿಗೆ నిಗಮ)",
+        "name": "KSRTC (ಕರ್ನಾಟಕ ರಸ್ತೆ ಸಾರಿಗೆ ನಿಗಮ)",
         "url": "https://ksrtc.karnataka.gov.in/",
         "base_url": "https://ksrtc.karnataka.gov.in"
     },
@@ -246,11 +246,19 @@ def check_all_official_websites():
     print("\n🔍 ಎಲ್ಲಾ ಆಫೀಶಿಯಲ್ ಸರ್ಕಾರಿ/ಖಾಸಗಿ ಉದ್ಯೋಗಗಳು, ಯೋಜನೆಗಳು, ರೇಷನ್ ಕಾರ್ಡ್, ಸ್ಕಾಲರ್‌ಶಿಪ್, VTU ಮತ್ತು ಟೆಕ್ ವೆಬ್‌ಸೈಟ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...")
     sys.stdout.flush()
     
+    # KPSC, India Post, KSRTC ನಂತಹ ಸೈಟ್‌ಗಳು ಬ್ಲಾಕ್ ಮಾಡದಿರಲು ಪೂರ್ಣ Chrome Browser Headers
     session = requests.Session()
     session.headers.update({
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'Accept-Language': 'en-US,en;q=0.9,kn;q=0.8'
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9,kn;q=0.8',
+        'Accept-Encoding': 'gzip, deflate, br',
+        'Connection': 'keep-alive',
+        'Upgrade-Insecure-Requests': '1',
+        'Sec-Fetch-Dest': 'document',
+        'Sec-Fetch-Mode': 'navigate',
+        'Sec-Fetch-Site': 'none',
+        'Sec-Ch-Ua': '"Not/A)Brand";v="8", "Chromium";v="126", "Google Chrome";v="126"'
     })
 
     for site in OFFICIAL_WEBSITES:
@@ -258,12 +266,13 @@ def check_all_official_websites():
             print(f"🔄 ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ: {site['name']}...")
             sys.stdout.flush()
 
-            response = session.get(site["url"], timeout=30, verify=False)
+            # KPSC/KSRTC ಗಾಗಿ allow_redirects=True ಮತ್ತು timeout=60 ಸೆಕೆಂಡ್ (1 ನಿಮಿಷ)
+            response = session.get(site["url"], timeout=60, verify=False, allow_redirects=True)
             
-            if response.status_code != 200:
+            if response.status_code not in [200, 301, 302]:
                 print(f"⚠️ {site['name']} - Server response status: {response.status_code}")
                 sys.stdout.flush()
-                time.sleep(60)
+                time.sleep(10)
                 continue
 
             soup = BeautifulSoup(response.text, 'html.parser')
@@ -275,7 +284,7 @@ def check_all_official_websites():
 
                 keywords = [
                     # Govt & Private Jobs Keywords
-                    "recruitment", "notification", "ನೇಮಕಾತಿ", "gds", "ksp", "ksrtc", "apply", "2026", "option entry", "post", "upsc", "rrb", "job", "judiciary",
+                    "recruitment", "notification", "ನೇಮಕಾತಿ", "gds", "ksp", "ksrtc", "kpsc", "apply", "2026", "option entry", "post", "upsc", "rrb", "job", "judiciary",
                     "fresher", "walkin", "interview", "software", "engineer", "hiring", "tcs", "infosys", "wipro", "work from home",
                     # Govt Schemes, Ration Card, Scholarship & Results Keywords
                     "scheme", "yojana", "ಯೋಜನೆ", "ಅರ್ಜಿ", "ಸೌಲಭ್ಯ", "scholarship", "subsidy", "bhasini", "ssp", "nsp", "pmkisan", "ration", "ಪಡಿತರ", "kutumba", "sslc", "puc", "vtu", "result",
@@ -314,10 +323,8 @@ def check_all_official_websites():
             print(f"⚠️ {site['name']} ಪರಿಶೀಲಿಸುವಾಗ ತಾಂತ್ರಿಕ ತೊಂದರೆ (ಮುಂದಿನ ಸುತ್ತಿನಲ್ಲಿ ಪರಿಶೀಲಿಸಲಾಗುವುದು)")
             sys.stdout.flush()
 
-        # ಪ್ರತಿಯೊಂದು ವೆಬ್‌ಸೈಟ್ ಪರಿಶೀಲಿಸಿದ ನಂತರ ಸರಿಯಾಗಿ 1 ನಿಮಿಷ (60 ಸೆಕೆಂಡ್) ಗ್ಯಾಪ್
-        print("⏳ ಮುಂದಿನ ಸೈಟ್‌ಗೆ ತೆರಳುವ ಮುನ್ನ 1 ನಿಮಿಷ ಕಾಯಲಾಗುತ್ತಿದೆ...")
-        sys.stdout.flush()
-        time.sleep(60)
+        # ಸೈಟ್‌ಗಳ ನಡುವೆ 10 ಸೆಕೆಂಡ್ ಗ್ಯಾಪ್ (ಸ್ಮೂತ್ ಹಾಗೂ ಫಾಸ್ಟ್ ರನ್ನಿಂಗ್‌ಗೆ)
+        time.sleep(10)
 
 print("🚀 ಮಲ್ಟಿ-ನಿಚ್ (ಉದ್ಯೋಗ, ಯೋಜನೆಗಳು, ರೇಷನ್ ಕಾರ್ಡ್, ಸ್ಕಾಲರ್‌ಶಿಪ್, VTU & ಟೆಕ್) ಬ್ಲಾಗ್ ಅಲರ್ಟ್ ಬಾಟ್ ಲೈವ್ ಆಗಿದೆ!")
 sys.stdout.flush()
