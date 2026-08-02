@@ -4,20 +4,18 @@ import threading
 import requests
 from bs4 import BeautifulSoup
 import time
-import urllib3
 import sys
-import cloudscraper
+import ssl
+from requests.adapters import HTTPAdapter
+from urllib3.poolmanager import PoolManager
 
-# SSL Warning ಗಳನ್ನು ಆಫ್ ಮಾಡಲು
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-
-# Render / Web Port Detect ಮಾಡಲು & Alive Status ನೀಡಲು Web Server
+# Web Server for Render Keep-Alive
 class SimpleHTTPRequestHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
         self.send_header('Content-type', 'text/html; charset=utf-8')
         self.end_headers()
-        self.wfile.write(b"Bot is Running Alive and Healthy!")
+        self.wfile.write(b"Bot is Running Alive!")
 
     def log_message(self, format, *args):
         return
@@ -29,29 +27,33 @@ def run_dummy_server():
     sys.stdout.flush()
     server.serve_forever()
 
-# ವೆಬ್ ಸರ್ವರ್ ಅನ್ನು ಹಿನ್ನೆಲೆಯಲ್ಲಿ (Background) ರನ್ ಮಾಡುವುದು
 threading.Thread(target=run_dummy_server, daemon=True).start()
 
-# Telegram Bot ವಿವರಗಳು
+# Custom SSL Adapter to fix CERT_NONE Error
+class TLSAdapter(HTTPAdapter):
+    def init_poolmanager(self, connections, maxsize, block=False):
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        self.poolmanager = PoolManager(
+            num_pools=connections, maxsize=maxsize, block=block, ssl_context=ctx
+        )
+
+# Telegram Bot Setup
 BOT_TOKEN = "8776523393:AAFVI5NZQe82J6xEbbyUiVPq5qzzxFZtSxU"
 CHAT_ID = "8642714992"
 
 def send_telegram_message(message):
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
-    payload = {
-        "chat_id": CHAT_ID,
-        "text": message,
-        "parse_mode": "Markdown"
-    }
+    payload = {"chat_id": CHAT_ID, "text": message, "parse_mode": "Markdown"}
     try:
-        requests.post(url, json=payload, verify=False, timeout=15)
+        requests.post(url, json=payload, timeout=15)
     except Exception as e:
         print("Telegram Send Error:", e)
         sys.stdout.flush()
 
-# ಸಂಪೂರ್ಣ ಆಫೀಶಿಯಲ್ ವೆಬ್‌ಸೈಟ್‌ಗಳ ಲಿಸ್ಟ್
+# Website List
 OFFICIAL_WEBSITES = [
-    # --- 1. ಕರ್ನಾಟಕ & ಕೇಂದ್ರ ಸರ್ಕಾರದ ಉದ್ಯೋಗ ಸೈಟ್‌ಗಳು ---
     {"name": "KEA (ಕರ್ನಾಟಕ ಪರೀಕ್ಷಾ ಪ್ರಾಧಿಕಾರ)", "url": "https://cetonline.karnataka.gov.in/kea/", "base_url": "https://cetonline.karnataka.gov.in/kea/"},
     {"name": "KPSC (ಕರ್ನಾಟಕ ಲೋಕಸೇವಾ ಆಯೋಗ)", "url": "https://kpsc.karnataka.gov.in/notifications/kn", "base_url": "https://kpsc.karnataka.gov.in"},
     {"name": "India Post GDS (ಅಂಚೆ ಇಲಾಖೆ)", "url": "https://indiapostgdsonline.gov.in/", "base_url": "https://indiapostgdsonline.gov.in/"},
@@ -61,31 +63,23 @@ OFFICIAL_WEBSITES = [
     {"name": "SSC (ಕೇಂದ್ರ ಸಿಬ್ಬಂದಿ ನೇಮಕಾತಿ)", "url": "https://ssc.gov.in/", "base_url": "https://ssc.gov.in/"},
     {"name": "IBPS (ಬ್ಯಾಂಕಿಂಗ್ ನೇಮಕಾತಿ)", "url": "https://www.ibps.in/", "base_url": "https://www.ibps.in/"},
     {"name": "UPSC (ಕೇಂದ್ರ ನಾಗರಿಕ ಸೇವೆಗಳು)", "url": "https://upsc.gov.in/examinations/notifications", "base_url": "https://upsc.gov.in"},
-    {"name": "RRB (ರೈಲ್ವೆ ನೇಮಕಾತಿ ಮಂಡಳಿ - ಬೆಂಗಳೂರು)", "url": "https://www.rrbbnc.gov.in/", "base_url": "https://www.rrbbnc.gov.in"},
-    {"name": "National Career Service (NCS Govt Job Portal)", "url": "https://www.ncs.gov.in/", "base_url": "https://www.ncs.gov.in"},
-
-    # --- 2. ಖಾಸಗಿ ಉದ್ಯೋಗಗಳ ಆಫೀಶಿಯಲ್ ಸೈಟ್‌ಗಳು (Private Jobs) ---
+    {"name": "RRB (ರೈಲ್ವೆ ನೇಮಕಾತಿ ಮಂಡಳಿ)", "url": "https://www.rrbbnc.gov.in/", "base_url": "https://www.rrbbnc.gov.in"},
+    {"name": "National Career Service", "url": "https://www.ncs.gov.in/", "base_url": "https://www.ncs.gov.in"},
     {"name": "LinkedIn Jobs India", "url": "https://in.linkedin.com/jobs/search?keywords=karnataka%20jobs", "base_url": "https://in.linkedin.com"},
-    {"name": "TimesJobs (ಖಾಸಗಿ ಕಂಪನಿ ನೇಮಕಾತಿ)", "url": "https://www.timesjobs.com/candidate/job-search.html?from=submit&txtKeywords=bangalore", "base_url": "https://www.timesjobs.com"},
+    {"name": "TimesJobs", "url": "https://www.timesjobs.com/candidate/job-search.html?from=submit&txtKeywords=bangalore", "base_url": "https://www.timesjobs.com"},
     {"name": "Naukri Official Walk-ins", "url": "https://www.naukri.com/walkin-jobs-in-bangalore", "base_url": "https://www.naukri.com"},
-
-    # --- 3. ಯೋಜನೆಗಳು, ರೇಷನ್ ಕಾರ್ಡ್, ಸ್ಕಾಲರ್‌ಶಿಪ್ & ಪರೀಕ್ಷಾ ಮಂಡಳಿ ಸೈಟ್‌ಗಳು ---
-    {"name": "myScheme Portal (ಕೇಂದ್ರ ಮತ್ತು ರಾಜ್ಯ ಯೋಜನೆಗಳು)", "url": "https://www.myscheme.gov.in/search", "base_url": "https://www.myscheme.gov.in"},
-    {"name": "Seva Sindhu Karnataka (ಸೇವಾ ಸಿಂಧು)", "url": "https://sevasindhuservices.karnataka.gov.in/", "base_url": "https://sevasindhuservices.karnataka.gov.in"},
-    {"name": "Food & Civil Supplies (ಆಹಾರ ಇಲಾಖೆ / ರೇಷನ್ ಕಾರ್ಡ್)", "url": "https://ahs.karnataka.gov.in/", "base_url": "https://ahs.karnataka.gov.in"},
-    {"name": "Kutumba Portal Karnataka (ಕುಟುಂಬ ಪೋರ್ಟಲ್)", "url": "https://kutumba.karnataka.gov.in/", "base_url": "https://kutumba.karnataka.gov.in"},
-    {"name": "SSP Scholarship Portal (ರಾಜ್ಯ ವಿದ್ಯಾರ್ಥಿವೇತನ)", "url": "https://ssp.postmatric.karnataka.gov.in/", "base_url": "https://ssp.postmatric.karnataka.gov.in"},
-    {"name": "National Scholarship Portal (NSP - ಕೇಂದ್ರ ವಿದ್ಯಾರ್ಥಿವೇತನ)", "url": "https://scholarships.gov.in/", "base_url": "https://scholarships.gov.in"},
-    {"name": "PM Kisan Samman Nidhi (ರೈತರ ಯೋಜನೆ)", "url": "https://pmkisan.gov.in/", "base_url": "https://pmkisan.gov.in"},
-    {"name": "KSEAB (SSLC & PUC ಪರೀಕ್ಷಾ ಮಂಡಳಿ)", "url": "https://kseab.karnataka.gov.in/", "base_url": "https://kseab.karnataka.gov.in"},
-    {"name": "VTU Official (ವಿಶ್ಲೇಶ್ವರಯ್ಯ ತಾಂತ್ರಿಕ ವಿಶ್ವವಿದ್ಯಾಲಯ)", "url": "https://vtu.ac.in/", "base_url": "https://vtu.ac.in"},
-    {"name": "IndiaGov Schemes (ಭಾರತ ಸರ್ಕಾರದ ಯೋಜನೆಗಳು)", "url": "https://www.india.gov.in/my-government/schemes", "base_url": "https://www.india.gov.in"},
-    {"name": "PIB India (ಸರ್ಕಾರಿ ಪತ್ರಿಕಾ ಪ್ರಕಟಣೆಗಳು/Press Release)", "url": "https://pib.gov.in/allNews.aspx", "base_url": "https://pib.gov.in"},
-
-    # --- 4. ಮಾಧ್ಯಮ & ನ್ಯೂಸ್ ಆಫೀಶಿಯಲ್ ---
-    {"name": "ವಿಜಯ ಕರ್ನಾಟಕ (Vijay Karnataka Jobs & News)", "url": "https://vijaykarnataka.com/career/job-news/articlelist/18021115.cms", "base_url": "https://vijaykarnataka.com"},
-
-    # --- 5. ಪ್ರಮುಖ ಆಫೀಶಿಯಲ್ ಟೆಕ್ & ಮೊಬೈಲ್ ಬ್ರಾಂಡ್ ಸೈಟ್‌ಗಳು ---
+    {"name": "myScheme Portal", "url": "https://www.myscheme.gov.in/search", "base_url": "https://www.myscheme.gov.in"},
+    {"name": "Seva Sindhu Karnataka", "url": "https://sevasindhuservices.karnataka.gov.in/", "base_url": "https://sevasindhuservices.karnataka.gov.in"},
+    {"name": "Food & Civil Supplies", "url": "https://ahs.karnataka.gov.in/", "base_url": "https://ahs.karnataka.gov.in"},
+    {"name": "Kutumba Portal Karnataka", "url": "https://kutumba.karnataka.gov.in/", "base_url": "https://kutumba.karnataka.gov.in"},
+    {"name": "SSP Scholarship Portal", "url": "https://ssp.postmatric.karnataka.gov.in/", "base_url": "https://ssp.postmatric.karnataka.gov.in"},
+    {"name": "National Scholarship Portal", "url": "https://scholarships.gov.in/", "base_url": "https://scholarships.gov.in"},
+    {"name": "PM Kisan Samman Nidhi", "url": "https://pmkisan.gov.in/", "base_url": "https://pmkisan.gov.in"},
+    {"name": "KSEAB (SSLC & PUC)", "url": "https://kseab.karnataka.gov.in/", "base_url": "https://kseab.karnataka.gov.in"},
+    {"name": "VTU Official", "url": "https://vtu.ac.in/", "base_url": "https://vtu.ac.in"},
+    {"name": "IndiaGov Schemes", "url": "https://www.india.gov.in/my-government/schemes", "base_url": "https://www.india.gov.in"},
+    {"name": "PIB India", "url": "https://pib.gov.in/allNews.aspx", "base_url": "https://pib.gov.in"},
+    {"name": "ವಿಜಯ ಕರ್ನಾಟಕ", "url": "https://vijaykarnataka.com/career/job-news/articlelist/18021115.cms", "base_url": "https://vijaykarnataka.com"},
     {"name": "WhatsApp Official Blog", "url": "https://blog.whatsapp.com/", "base_url": "https://blog.whatsapp.com"},
     {"name": "Samsung Newsroom India", "url": "https://news.samsung.com/in/", "base_url": "https://news.samsung.com"},
     {"name": "Xiaomi (Mi) Newsroom", "url": "https://www.mi.com/global/discover/newsroom", "base_url": "https://www.mi.com"},
@@ -94,42 +88,37 @@ OFFICIAL_WEBSITES = [
     {"name": "Vivo India Newsroom", "url": "https://www.vivo.com/in/about-vivo/news", "base_url": "https://www.vivo.com"},
     {"name": "Motorola India", "url": "https://www.motorola.in/", "base_url": "https://www.motorola.in"},
     {"name": "Google Official Blog", "url": "https://blog.google/", "base_url": "https://blog.google"},
-    {"name": "OpenAI News (ChatGPT)", "url": "https://openai.com/news/", "base_url": "https://openai.com"},
+    {"name": "OpenAI News", "url": "https://openai.com/news/", "base_url": "https://openai.com"},
     {"name": "Apple Newsroom", "url": "https://www.apple.com/newsroom/", "base_url": "https://www.apple.com"}
 ]
 
 seen_links = set()
 
-# Global Scraper avec Anti-Bot Bypass Headers
-scraper = cloudscraper.create_scraper(
-    browser={
-        'browser': 'chrome',
-        'platform': 'windows',
-        'desktop': True
-    }
-)
-
-# Indian Browser Headers (ಬಾಟ್ ಬ್ಲಾಕ್ ತಡೆಯಲು)
-scraper.headers.update({
-    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8',
-    'Accept-Language': 'en-US,en;q=0.9,kn;q=0.8',
-    'Connection': 'keep-alive'
-})
+def create_robust_session():
+    session = requests.Session()
+    session.mount('https://', TLSAdapter())
+    session.headers.update({
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9,kn;q=0.8'
+    })
+    return session
 
 def check_all_official_websites():
     print("\n🔍 ಎಲ್ಲಾ ಆಫೀಶಿಯಲ್ ವೆಬ್‌ಸೈಟ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...")
     sys.stdout.flush()
+    
+    session = create_robust_session()
 
     for site in OFFICIAL_WEBSITES:
         try:
             print(f"🔄 ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ: {site['name']}...")
             sys.stdout.flush()
 
-            response = scraper.get(site["url"], timeout=30, verify=False, allow_redirects=True)
+            response = session.get(site["url"], timeout=20, allow_redirects=True)
             
             if response.status_code not in [200, 301, 302]:
-                print(f"⚠️ {site['name']} - Server status: {response.status_code}")
+                print(f"⚠️ {site['name']} - Response Code: {response.status_code}")
                 sys.stdout.flush()
                 time.sleep(3)
                 continue
@@ -142,12 +131,9 @@ def check_all_official_websites():
                 href = link['href']
 
                 keywords = [
-                    # Govt & Private Jobs Keywords
                     "recruitment", "notification", "ನೇಮಕಾತಿ", "gds", "ksp", "ksrtc", "kpsc", "apply", "2026", "option entry", "post", "upsc", "rrb", "job", "judiciary",
                     "fresher", "walkin", "interview", "software", "engineer", "hiring", "tcs", "infosys", "wipro", "work from home",
-                    # Govt Schemes, Ration Card, Scholarship & Results Keywords
                     "scheme", "yojana", "ಯೋಜನೆ", "ಅರ್ಜಿ", "ಸೌಲಭ್ಯ", "scholarship", "subsidy", "bhasini", "ssp", "nsp", "pmkisan", "ration", "ಪಡಿತರ", "kutumba", "sslc", "puc", "vtu", "result",
-                    # Mobile & Tech Keywords
                     "samsung", "galaxy", "mobile", "phone", "launch", "price", "offer", "discount", "whatsapp", "vivo", "motorola",
                     "ai", "chatgpt", "update", "android", "iphone", "google", "feature", "model", "oneplus", "xiaomi", "realme"
                 ]
@@ -170,7 +156,7 @@ def check_all_official_websites():
                             f"🔗 *ಲಿಂಕ್:* {full_link}\n\n"
                             f"⚡ _ತಕ್ಷಣ ನಿನ್ನ ಬ್ಲಾಗ್‌ನಲ್ಲಿ ಪಬ್ಲಿಷ್ ಮಾಡು!_"
                         )
-                        print(f"🟩 ಹೊಸ ಆಫೀಶಿಯಲ್ ಅಪ್‌ಡೇಟ್ ಸಿಕ್ಕಿದೆ [{site['name']}]: {text[:35]}...")
+                        print(f"🟩 ಹೊಸ ಅಪ್‌ಡೇಟ್ ಸಿಕ್ಕಿದೆ [{site['name']}]: {text[:35]}...")
                         sys.stdout.flush()
                         send_telegram_message(msg)
 
@@ -179,16 +165,14 @@ def check_all_official_websites():
                 sys.stdout.flush()
 
         except Exception as e:
-            print(f"⚠️ {site['name']} ಪರಿಶೀಲಿಸುವಾಗ ತಾಂತ್ರಿಕ ತೊಂದರೆ: {str(e)[:60]}")
+            print(f"⚠️ {site['name']} ಪರಿಶೀಲಿಸುವಾಗ ತೊಂದರೆ: SSL/Network Bypass Issue")
             sys.stdout.flush()
 
-        # ಸೈಟ್‌ಗಳ ನಡುವೆ 4 ಸೆಕೆಂಡ್ ಗ್ಯಾಪ್
-        time.sleep(4)
+        time.sleep(3)
 
 print("🚀 ಮಲ್ಟಿ-ನಿಚ್ ಬ್ಲಾಗ್ ಅಲರ್ಟ್ ಬಾಟ್ ಲೈವ್ ಆಗಿದೆ!")
 sys.stdout.flush()
 
-# ಲೂಪ್ ರನ್ ಮಾಡುವುದು
 while True:
     check_all_official_websites()
     print("\n⌛ ಸಂಪೂರ್ಣ ಸುತ್ತು ಮುಗಿದಿದೆ. ಮುಂದಿನ ಪರಿಶೀಲನೆ 15 ನಿಮಿಷಗಳ ನಂತರ ನಡೆಯಲಿದೆ...\n")
